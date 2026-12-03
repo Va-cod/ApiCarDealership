@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: car_dealership_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-car_dealership}
+      POSTGRES_USER: ${POSTGRES_USER:-dealership_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dealership_pass}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dealership_user} -d ${POSTGRES_DB:-car_dealership}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - dealership_net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: car_dealership_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-car_dealership}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-dealership_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-dealership_pass}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${SPRING_JPA_HIBERNATE_DDL_AUTO:-update}
+      SPRING_JPA_SHOW_SQL: ${SPRING_JPA_SHOW_SQL:-false}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    networks:
+      - dealership_net
+
+volumes:
+  postgres_data:
+
+networks:
+  dealership_net:
+    driver: bridge

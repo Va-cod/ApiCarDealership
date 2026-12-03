@@ -1,0 +1,11 @@
+target/
+.git/
+.gitignore
+.idea/
+.mvn/
+*.iml
+*.md
+skills/
+docker-compose.yml
+.env
+.env.example
